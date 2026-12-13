@@ -45,27 +45,57 @@ def crear_cuenta(cursor, nombre: str, email: str, password: str, rol: str) -> bo
     return True
 
 
+def asegurar_usuario_app(cursor, database: str):
+    """Crea la cuenta de aplicación con privilegios mínimos (sin DDL) para el backend (HS-06)."""
+    app_user = os.environ.get("DB_APP_USER", "healthsync_app").strip()
+    app_pass = os.environ.get("DB_APP_PASSWORD", "").strip()
+    if not app_user or not app_pass:
+        raise RuntimeError(
+            "Configure DB_APP_USER y DB_APP_PASSWORD para el usuario de aplicación."
+        )
+    if app_user == "root":
+        raise RuntimeError("DB_APP_USER no puede ser root.")
+    cursor.execute(
+        f"CREATE USER IF NOT EXISTS '{app_user}'@'%' IDENTIFIED BY %s",
+        (app_pass,),
+    )
+    cursor.execute(
+        f"ALTER USER '{app_user}'@'%' IDENTIFIED BY %s",
+        (app_pass,),
+    )
+    cursor.execute(
+        f"GRANT SELECT, INSERT, UPDATE, DELETE ON `{database}`.* TO '{app_user}'@'%'"
+    )
+    cursor.execute("FLUSH PRIVILEGES")
+
+
 def main() -> int:
     caso = cargar_caso()
-    seed_password = os.environ.get("SEED_PASSWORD", "prueba123")
+    seed_password = os.environ.get("SEED_PASSWORD", "").strip()
+    admin_password = os.environ.get("ADMIN_PASSWORD", "").strip()
+    if len(seed_password) < 10 or len(admin_password) < 10:
+        raise RuntimeError(
+            "Configure SEED_PASSWORD y ADMIN_PASSWORD con al menos 10 caracteres."
+        )
 
     conn = conectar()
     aplicar(conn)
     cursor = conn.cursor()
     try:
+        asegurar_usuario_app(cursor, os.environ.get("MYSQL_DATABASE", "app"))
         creadas = 0
         creadas += crear_cuenta(
             cursor,
             "Administrador",
             os.environ.get("ADMIN_EMAIL", "admin@plantilla.test"),
-            os.environ.get("ADMIN_PASSWORD", "admin123"),
+            admin_password,
             "admin",
         )
         creadas += crear_cuenta(
             cursor,
             "Administrador Dos",
             "admin2@healthsync.test",
-            os.environ.get("ADMIN_PASSWORD", "admin123"),
+            admin_password,
             "admin",
         )
         for cuenta in caso.get("cuentas_prueba", []):

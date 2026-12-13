@@ -9,6 +9,7 @@ RAIZ = Path(__file__).resolve().parent.parent
 CLAVES_SECRETAS = {
     "SECRET_KEY",
     "MYSQL_ROOT_PASSWORD",
+    "DB_APP_PASSWORD",
     "ADMIN_PASSWORD",
     "SEED_PASSWORD",
     "WORKER_TOKEN",

@@ -18,11 +18,19 @@ def cargar_caso() -> dict:
 
 
 def parametros_db() -> dict:
+    password = os.environ.get("DB_PASSWORD") or os.environ.get("MYSQL_ROOT_PASSWORD")
+    if not password:
+        raise RuntimeError(
+            "Configure DB_PASSWORD o MYSQL_ROOT_PASSWORD en las variables de entorno."
+        )
+    user = os.environ.get("DB_USER", "").strip()
+    if not user:
+        raise RuntimeError("Configure DB_USER en las variables de entorno.")
     return {
         "host": os.environ.get("DB_HOST", "db"),
         "port": int(os.environ.get("DB_PORT", "3306")),
-        "user": os.environ.get("DB_USER", "root"),
-        "password": os.environ.get("MYSQL_ROOT_PASSWORD", "root"),
+        "user": user,
+        "password": password,
         "database": os.environ.get("MYSQL_DATABASE", "app"),
         "connection_timeout": 5,
     }
@@ -34,6 +42,11 @@ def cargar_configuracion() -> dict:
     if len(secret_key) < 32:
         raise RuntimeError(
             "Configure SECRET_KEY con al menos 32 caracteres aleatorios."
+        )
+    worker_token = os.environ.get("WORKER_TOKEN", "")
+    if len(worker_token) < 16:
+        raise RuntimeError(
+            "Configure WORKER_TOKEN con al menos 16 caracteres aleatorios."
         )
     url_externa = (
         os.environ.get("EXTERNAL_API_BASE_URL", "").strip()
@@ -58,7 +71,7 @@ def cargar_configuracion() -> dict:
         "CONSULTA_MINUTOS": int(os.environ.get("CONSULTA_MINUTOS", "30")),
         "CONSULTA_COSTO": os.environ.get("CONSULTA_COSTO", "10.00"),
         "DB": parametros_db(),
-        "WORKER_TOKEN": os.environ.get("WORKER_TOKEN", "worker-token"),
+        "WORKER_TOKEN": worker_token,
         "SMTP_HOST": os.environ.get("SMTP_HOST", "mailpit"),
         "SMTP_PORT": int(os.environ.get("SMTP_PORT", "1025")),
         "MAIL_FROM": os.environ.get("MAIL_FROM", f"no-responder@{caso['clave']}.test"),

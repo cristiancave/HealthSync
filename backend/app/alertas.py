@@ -1,7 +1,7 @@
 """Configuración privada, evaluación y autorización vigente de avisos."""
 
 from flask import abort
-from .db import conexion, consultar, ejecutar
+from .db import conexion, consultar, ejecutar, ejecutar_con_reintento
 from .alertas_dominio import validar_umbral, evaluar
 from .consultas import serializar
 
@@ -202,7 +202,10 @@ def evaluar_una(alerta_id):
 def monitorear():
     ids = consultar("SELECT id FROM alertas WHERE activa=TRUE ORDER BY id")
     conexion().rollback()
-    return sum(evaluar_una(fila["id"]) for fila in ids)
+    return sum(
+        ejecutar_con_reintento(lambda aid=fila["id"]: evaluar_una(aid))
+        for fila in ids
+    )
 
 
 def aviso_autorizado(notificacion_id):

@@ -28,10 +28,13 @@ def aplicar(conn):
                 ).strip()
                 if not sentencia:
                     continue
-                if sentencia.upper().startswith(
-                    "ALTER TABLE CUENTAS ADD COLUMN NACIMIENTO"
-                ):
-                    cursor.execute("SHOW COLUMNS FROM cuentas LIKE 'nacimiento'")
+                col_match = re.match(
+                    r"ALTER\s+TABLE\s+CUENTAS\s+ADD\s+COLUMN\s+([a-z_][a-z0-9_]*)",
+                    sentencia,
+                    re.IGNORECASE,
+                )
+                if col_match:
+                    cursor.execute("SHOW COLUMNS FROM cuentas LIKE %s", (col_match.group(1),))
                     if cursor.fetchone():
                         continue
                 indice = re.fullmatch(

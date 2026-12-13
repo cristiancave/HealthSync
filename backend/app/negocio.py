@@ -1,15 +1,21 @@
 """Servicios transaccionales de referidos, premium y créditos."""
 
+import secrets
 from flask import abort, current_app
 
 from .db import conexion, consultar, ejecutar
 from .reglas_negocio import extender_premium, huella
 
 
+def _generar_codigo_referido() -> str:
+    """Genera un código de referido criptográficamente aleatorio (no predecible)."""
+    return f"HS{secrets.token_hex(5).upper()}"
+
+
 def inicializar_cuenta(cuenta_id):
     ejecutar(
         "INSERT IGNORE INTO cuenta_negocio (cuenta_id,codigo_referido) VALUES (%s,%s)",
-        (cuenta_id, f"HS{cuenta_id:08X}"),
+        (cuenta_id, _generar_codigo_referido()),
     )
     ejecutar(
         "INSERT IGNORE INTO billeteras (cuenta_id,saldo) VALUES (%s,0)", (cuenta_id,)
@@ -153,7 +159,7 @@ def sembrar_negocio(cursor, cuentas_semilla):
     for (cuenta_id,) in cursor.fetchall():
         cursor.execute(
             "INSERT IGNORE INTO cuenta_negocio (cuenta_id,codigo_referido) VALUES (%s,%s)",
-            (cuenta_id, f"HS{cuenta_id:08X}"),
+            (cuenta_id, _generar_codigo_referido()),
         )
         cursor.execute(
             "INSERT IGNORE INTO billeteras (cuenta_id,saldo) VALUES (%s,0)",

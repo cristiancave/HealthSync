@@ -4,8 +4,22 @@
     ejecutar("UPDATE cuentas SET nombre = %s WHERE id = %s", (nombre, id_cuenta))
     confirmar()
 """  # fmt: skip
+import time
 import mysql.connector
 from flask import current_app, g
+
+
+def ejecutar_con_reintento(funcion, reintentos: int = 3, espera_base: float = 0.05):
+    """Reintenta transacciones ante interbloqueos transitorios de MySQL (errno 1213)."""
+    for intento in range(1, reintentos + 1):
+        try:
+            return funcion()
+        except mysql.connector.Error as error:
+            if error.errno == 1213 and intento < reintentos:
+                conexion().rollback()
+                time.sleep(espera_base * intento)
+                continue
+            raise
 
 
 def conexion():

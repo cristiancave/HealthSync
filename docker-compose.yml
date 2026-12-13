@@ -53,6 +53,7 @@ services:
     env_file: .env
     environment:
       DB_HOST: db
+      DB_USER: root
     depends_on:
       db:
         condition: service_healthy
@@ -67,6 +68,8 @@ services:
     env_file: .env
     environment:
       DB_HOST: db
+      DB_USER: ${DB_APP_USER:-healthsync_app}
+      DB_PASSWORD: ${DB_APP_PASSWORD}
       SMTP_HOST: mailpit
       DOCUMENTOS_DIR: /app/datos_privados/documentos
     volumes:
@@ -120,6 +123,7 @@ services:
     build: ./frontend
     ports:
       - "127.0.0.1:${WEB_HOST_PORT:-8080}:80"
+      - "127.0.0.1:${WEB_HTTPS_PORT:-8443}:443"
     depends_on:
       backend:
         condition: service_healthy

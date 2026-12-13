@@ -12,11 +12,16 @@ def usuario_actual():
         g.usuario = None
         if session.get("id_cuenta"):
             cuenta = consultar(
-                f"SELECT {CAMPOS_USUARIO} FROM cuentas WHERE id = %s",
+                f"SELECT {CAMPOS_USUARIO}, sesion_version FROM cuentas WHERE id = %s",
                 (session["id_cuenta"],),
                 uno=True,
             )
-            if cuenta and cuenta["estado"] == "activo":
+            sesion_version = cuenta.pop("sesion_version", None) if cuenta else None
+            if (
+                cuenta
+                and cuenta["estado"] == "activo"
+                and session.get("sesion_version") == sesion_version
+            ):
                 g.usuario = cuenta
             else:
                 session.clear()

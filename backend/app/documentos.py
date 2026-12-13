@@ -16,10 +16,17 @@ def guardar_documento(archivo):
     contenido = archivo.read(MAX_ARCHIVO + 1)
     if not contenido or len(contenido) > MAX_ARCHIVO:
         abort(400, description="La imagen debe ocupar como máximo 5 MB.")
+    es_png = contenido.startswith(b"\x89PNG\r\n\x1a\n")
+    es_jpeg = contenido.startswith(b"\xff\xd8\xff")
+    if not (es_png or es_jpeg):
+        abort(
+            400,
+            description="El documento debe ser una imagen PNG o JPEG válida de hasta 16 megapíxeles.",
+        )
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("error", Image.DecompressionBombWarning)
-            with Image.open(io.BytesIO(contenido)) as imagen:
+            with Image.open(io.BytesIO(contenido), formats=["PNG", "JPEG"]) as imagen:
                 formato = imagen.format
                 if (
                     formato not in {"PNG", "JPEG"}
@@ -27,7 +34,7 @@ def guardar_documento(archivo):
                 ):
                     raise ValueError()
                 imagen.verify()
-            with Image.open(io.BytesIO(contenido)) as imagen:
+            with Image.open(io.BytesIO(contenido), formats=["PNG", "JPEG"]) as imagen:
                 imagen.load()
                 limpio = io.BytesIO()
                 imagen.convert("RGB").save(limpio, format=formato)
